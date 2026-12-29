@@ -1,7 +1,7 @@
 # BLACK ENTRY — Source Audit, Architecture Proposal, and Migration Roadmap
 
 **Updated:** 2026-12-29
-**Status:** Stage 0 audit complete; a self-authored vertical-slice source set has been added but is uncompiled/unplayed. The full original Unreal project with `Content/` remains pending for authoritative migration. No original source import, compilation, or runtime validation has been completed.
+**Status:** Stage 0 audit complete; a self-authored vertical-slice source set and an editor-only native-actor map generator have been added but are uncompiled/unexecuted/unplayed. The full original Unreal project with `Content/` remains pending for authoritative migration. No original source import, Unreal compilation, map generation, or runtime validation has been completed.
 
 ## 1. Executive finding
 
@@ -18,7 +18,7 @@ This is real BLACK ENTRY source/reference material, but it is **not a complete o
 
 The user has selected the full original Unreal project as the authoritative source (D-001). It has not been supplied yet, so no original import or rewrite will occur until it is received.
 
-D-002 separately records the user's instruction to build missing items directly. A non-final vertical slice now exists in source form: ordinary first-person camera, runtime greybox station/furnishings, primitive interaction, phone/console mission states, basic save/load, and a temporary HUD. These are self-authored placeholders, not replacements for the original `Content/` or production assets. The slice is uncompiled and unplayed. See §7–§10.
+D-002 separately records the user's instruction to build missing items directly. A non-final vertical slice now exists in source form: ordinary first-person camera, an editor-only native-actor greybox map generator, primitive interaction, phone/console mission states, basic save/load, and a temporary HUD. The generator is intended to save `/Game/Maps/BlackEntryStation` with editor-visible mesh/light/gameplay actors, but it has not been run here and no `.umap` is claimed. These are self-authored placeholders, not replacements for the original `Content/` or production assets. The slice is uncompiled and unplayed. See §7–§10.
 
 ## 2. Current workspace audit
 
@@ -28,14 +28,14 @@ D-002 separately records the user's instruction to build missing items directly.
 | Module | `Source/BlackEntryUE/BlackEntryUE.Build.cs` | Dependencies currently include Core, CoreUObject, Engine, InputCore, EnhancedInput; AI/UMG/Niagara/etc. must be added only when used |
 | Player | `BlackEntryFirstPersonCharacter.h/.cpp`; older `BlackEntryCharacter.h/.cpp` retained | New ordinary first-person camera and interaction trace; uncompiled vertical slice, not final player implementation |
 | Input | `BlackEntryPlayerController.h/.cpp` plus `BlackEntryVerticalSliceController.h/.cpp` | Existing WASD/mouse/jump sample plus new E interaction binding; uncompiled, no authored IA/IMC assets |
-| Game mode | `BlackEntryVerticalSliceGameMode.h/.cpp`; older `BlackEntryGameMode.h/.cpp` retained | New default selects first-person pawn/controller/HUD and spawns slice; uncompiled |
-| Environment | `Station/BlackEntryStation.h/.cpp` plus older `SampleScene/BlackEntryEnvironment.h/.cpp` | New runtime greybox rooms/furnishings and existing sky/light/fog sample; uncompiled, not a police-station production map |
+| Game mode | `BlackEntryVerticalSliceGameMode.h/.cpp`; older `BlackEntryGameMode.h/.cpp` retained | New default selects first-person pawn/controller/HUD and validates saved-map actors; it no longer spawns a replacement level; uncompiled |
+| Environment | `Content/Python/BlackEntry/create_station_map.py`, legacy `Station/BlackEntryStation.h/.cpp`, and older `SampleScene/BlackEntryEnvironment.h/.cpp` | Editor generator is designed to place native greybox rooms/furnishings and lights in the map; legacy runtime station retained for comparison; uncompiled/unexecuted, not a production map |
 | Interaction/mission | `BlackEntryInteractiveActor`, `BlackEntryMissionManager` | New primitive phone/console interaction and two checkpoint states; uncompiled, not the full story route |
 | Persistence/UI | `BlackEntrySaveGame`, `BlackEntryVerticalSliceHUD` | New basic versioned slot and temporary canvas HUD; uncompiled, not crash-safe persistence or final UMG |
-| Map/Content | No workspace `Content/`, `.uasset`, or `.umap`; runtime `BlackEntryStation` greybox only | No authored game map or production assets; greybox is not a `.umap` or final Content |
+| Map/Content | No authored `.umap`/`.uasset`; `UnrealProject/Content/Python/BlackEntry/create_station_map.py` is a new text-only editor generator | No map has been generated or verified yet; native greybox actors are planned for the saved map, not final Content |
 | Archive | `BlackEntryUE.rar` is a 134-byte LFS pointer | Not the expected 346,952,491-byte archive; do not treat the pointer as source |
 | Rendering config | `DefaultEngine.ini` | Lumen/VSM/ray tracing/Substrate/DX12 baseline exists, but no measured target-hardware result |
-| Default map | `/Engine/Maps/Templates/OpenWorld` | Engine template, not BLACK ENTRY |
+| Default map | `EditorStartupMap` and `GameDefaultMap` now target `/Game/Maps/BlackEntryStation` | Configuration points to the intended temporary map, but the `.umap` must still be generated and verified in Unreal Editor |
 | Tests | No runnable Unreal test environment | Source-level checks only; no build, Blueprint, PIE, FPS, visual, or animation proof |
 
 ## 3. Recovered source audit
@@ -50,16 +50,16 @@ Follow-up on the user-provided `BlackEntryUE.rar` GitHub link: the remote Git bl
 
 | Recovered area | What is present | What is missing or needs review |
 |---|---|---|
-| Unreal C++ | 32 `.cpp` and 33 `.h` files | No `.uproject`, `Content/`, `.uasset`, `.umap`, or `.ini`; cannot be opened as a complete project as archived |
+| Unreal C++ | 68 files: 32 `.cpp`, 33 `.h`, and 3 `.cs`; original `BLACK_ENTRY.Build.cs` also declares AIModule, StateTreeModule, GameplayStateTreeModule, UMG, Slate, and PhysicsCore | No `.uproject`, `Content/`, `.uasset`, `.umap`, or `.ini`; cannot be opened as a complete project as archived. Dependencies require UE 5.8 review before import |
 | First-person base | `BLACK_ENTRYCharacter` creates first-person mesh/camera and Enhanced Input bindings | Existing derived player code also contains Bodycam and tactical weapon logic; default camera/variant must be reviewed against the explicit no-Bodycam requirement |
 | Player systems | Sprint/stamina, crouch/sneak, flashlight, interaction trace, weapon components, runtime input fallbacks | No complete mission/phone/story/save implementation found; assets referenced by path are absent |
 | Interaction | `IBlackEntryInteractable`, `ABlackEntryDoorActor` | Door currently uses an engine cube as a placeholder; production door assets and dependency review needed |
 | UI | `ABlackEntryHUD`, Horror/Shooter UI classes | HUD includes Bodycam/chest-camera stamp; professional UMG flow and assets are not present |
 | AI | Shooter AIController, NPC, spawner, EQS context, StateTree utilities | No recovered BT/BB/EQS/StateTree assets; AI must be validated in Unreal, and the desired horror NPC behavior must be defined |
-| Story/Prototype | `MissionSystem`, `MissionLocations`, `PoliceStation`, `PoliceOfficers`, `AudioEngine`, `PhoneCall.h` | Prototype is C++/D3D11, not Unreal; its geometry/audio must be ported or rebuilt deliberately, not assumed to be Unreal assets |
+| Story/Prototype | `MissionSystem`, `MissionLocations`, `PoliceStation`, `PoliceOfficers`, `AudioEngine`, `PhoneCall.h` | Prototype is C++20/D3D11/XAudio2, not Unreal; its geometry/audio must be ported or rebuilt deliberately, not assumed to be Unreal assets. `AudioEngine.cpp` synthesizes several sounds; `PhoneCall.h` contains embedded phone dialogue text/timing and PCM data |
 | Prototype rooms | `GetRoomName` includes Reception Area, Main Office, Personal Office, Corridor, Restroom, Storage Room, Evidence Storage, Observation Booth, Interview Room, elevator/basement/transport/street | Required room list is represented in Prototype logic, but no Unreal map exists to verify geometry or natural player-room furnishings |
 | Prototype story | Personal office chair/phone call → alert main-office officers → follow female officer → elevator/B1 → collect armor/rifle → board SWAT transport → sit/stand/exit/reboard → shutter opens → rainy drive | This is a documented reference route; exact story, dialogue, and feature preservation still need user confirmation against the authoritative original |
-| Prototype assets | Officer face/uniform PNGs, MakeHuman OBJ/skeleton/weights/targets, license documents | These are Prototype assets, not a complete environment/animation/audio/UI asset set; provenance and Unreal import suitability need review |
+| Prototype assets | 86 files (28,538,353 bytes): officer PNGs and `officers.bin`, MakeHuman OBJ/skeleton/weights/54 targets, and license documents | Prototype-specific formats, not Unreal `.uasset` assets or a complete environment/animation/audio/UI set. Conversion, rig/UV/topology/LOD/collision review, provenance approval, and Unreal validation are required |
 | Save/load | No game save/load implementation found in recovered gameplay source | Must be designed and tested; QA screenshot output is not save/load |
 | Tooling | Prototype has CMake/QA tour and a prebuilt Windows executable | Executable was not run; no Windows/D3D11 toolchain or target device is available here |
 
@@ -85,14 +85,14 @@ The Prototype room-name function also identifies the requested station spaces. T
 |---|---|---|
 | Actual BLACK ENTRY, not sample | Latest `main` contains the extracted real `BLACK-ENTRY` source/reference; D-001 remains authoritative and D-002 permits a separate self-authored slice | **Full original project files, including `Content/`, remain pending; no original import has occurred** |
 | Preserve identity, story, existing features | Prototype README and mission/room code provide a reference route | Need authoritative story/feature inventory and user confirmation |
-| Reception, main office, interrogation/interview, corridors, toilets, storage | Prototype `GetRoomName` includes corresponding spaces; new `BlackEntryStation` creates greybox room primitives | Need authored Unreal room graph/map, reachability, and collision validation; greybox is uncompiled |
-| Small natural player room with desk, computer, chair, office telephone | Prototype reference plus new greybox desk/computer/chair/phone placeholders in `BlackEntryStation` | Need production furnishings and in-engine scale/reachability review; no final assets assumed |
+| Reception, main office, interrogation/interview, corridors, toilets, storage | Prototype `GetRoomName` includes corresponding spaces; the editor Python generator defines native greybox room primitives | Need generate/reopen the map and validate room graph, reachability, and collision in Unreal; generator is unexecuted |
+| Small natural player room with desk, computer, chair, office telephone | Prototype reference plus greybox desk/computer/chair/phone placeholders in the editor map generator | Need map generation and in-engine scale/reachability review; no final assets assumed |
 | Ordinary first-person camera, not Bodycam | New `BlackEntryFirstPersonCharacter` uses a capsule-attached camera without spring arm/Bodycam; recovered derived code still has Bodycam reference | New path is uncompiled; test it in Unreal and keep Bodycam out of the default path |
 | Realistic Retro 3D + atmospheric horror | No Unreal production art/map in recovered archive | Need asset manifest, art-direction approval, blockout, materials, lighting, and in-engine visual review |
 | Models, faces/clothing/equipment, rigging, Idle/walk/turn/stop animations | Prototype has character assets and skinning code; Unreal source references animation paths | Need complete production model/rig/animation inventory and Unreal import/validation |
 | Movement and interaction with objects/NPCs | Recovered C++ reference plus new first-person movement/trace and primitive interactive actor | Need compile and test in Unreal; NPC interaction and production doors remain |
 | Missions, phone/calls, dialogue, story events | Prototype reference plus new phone → main-office-console state machine | Need full dialogue/audio/story route and automated route tests; slice is uncompiled |
-| Save/load | No recovered implementation; new basic versioned `BlackEntrySaveGame` slot exists in source | Need compile and round-trip/corruption tests, then atomic writes, backup, migration, and checkpoint validation |
+| Save/load | No game save/load implementation found in recovered Unreal or Prototype gameplay code; new basic versioned `BlackEntrySaveGame` slot exists in source | Need compile and round-trip/corruption tests, then atomic writes, backup, migration, and checkpoint validation |
 | Professional UI | Recovered HUD reference plus new temporary canvas objective/prompt HUD | Need UMG screens, focus/input flow, readability, and visual testing; slice HUD is not final |
 | C++ core, Blueprint, Enhanced Input, BT/AI, Niagara | Recovered C++ uses several of these; no assets | Need module/dependency audit and small compile/test stages |
 | Environmental/footstep/door/equipment/voice/music/horror audio | Prototype audio and embedded phone audio exist | Need Unreal audio assets, bus/mixer design, natural variation, and listening tests; no artificial wind/mic running effects |
@@ -183,11 +183,12 @@ Dialogue/mission data (Unreal data assets or validated JSON)
 - Record missing Unreal metadata/Content and proposed architecture.
 - **Exit evidence:** this document and `AGENT.md`; no runtime claim.
 
-### Stage 0b — Self-authored vertical slice (source added; verification blocked)
+### Stage 0b — Self-authored vertical slice and editor map generator (source added; verification blocked)
 
-- Added separate first-person character/controller, runtime station greybox, primitive interaction, phone/console mission states, basic save/load, temporary HUD, and vertical-slice game mode under D-002.
-- Preserved the older sample classes and kept all placeholders explicitly non-final.
-- **Exit gate (not met):** Unreal Editor 5.8 compile, blank-level PIE, WASD/mouse/Space/E controls, room reachability, phone/console route, save/relaunch, and visual review with actual logs/results.
+- Added separate first-person character/controller, editor-only native-actor station greybox generator, primitive interaction, phone/console mission states, basic save/load, temporary HUD, and map-driven vertical-slice game mode under D-002.
+- Enabled editor Python scripting and pointed editor/game startup maps to `/Game/Maps/BlackEntryStation`; the GameMode no longer spawns a replacement station/environment to conceal a missing map.
+- Preserved the older sample classes and legacy runtime station for dependency review; kept all placeholders explicitly non-final.
+- **Exit gate (not met):** Unreal Editor 5.8 compile, run the Python generator, verify `Content/Maps/BlackEntryStation.umap` exists and reopens with actors, then test PIE, WASD/mouse/Space/E controls, room reachability, phone/console route, save/relaunch, and visual review with actual logs/results.
 
 ### Stage 1 — Authoritative source import and backup (waiting for source delivery)
 
@@ -213,10 +214,11 @@ Dialogue/mission data (Unreal data assets or validated JSON)
 
 ### Stage 4 — Police-station blockout and room graph
 
+- Run the editor-only generator in UE 5.8 and save/reopen `/Game/Maps/BlackEntryStation`; verify native mesh/light actors are present without relying on `BeginPlay`.
 - Author reception, main office, interview/interrogation room, corridors, restroom/toilets, storage/evidence storage, observation booth, and personal office.
 - Include desk, computer, chair, and office telephone in the personal room; verify scale and reachability.
 - Use greybox only as a temporary blockout; test collisions, doors, navigation, and critical path before dressing.
-- **Exit gate:** room-by-room PIE walkthrough and reachability/soft-lock checks.
+- **Exit gate:** confirmed `.umap` persistence plus room-by-room PIE walkthrough and reachability/soft-lock checks.
 
 ### Stage 5 — Interaction, missions, phone, dialogue, and story
 
@@ -254,7 +256,11 @@ Dialogue/mission data (Unreal data assets or validated JSON)
 
 ## 9. Verification commands for the Unreal environment
 
-These commands are planned, not executed here:
+Map generation is an interactive editor step, not a headless commandlet claim:
+compile the project, save/close dirty maps, then run
+`Content/Python/BlackEntry/create_station_map.py` from the UE 5.8 Python console.
+Confirm the saved map by reopening it before PIE. The following build/test
+commands are planned, not executed here:
 
 ```bat
 Engine\Build\BatchFiles\Build.bat BlackEntryUEEditor Win64 Development -Project="<absolute path>\UnrealProject\BlackEntryUE.uproject" -WaitMutex
@@ -267,6 +273,9 @@ For rendered Niagara/visual tests, use `-RenderOffscreen` with a suitable GPU in
 
 ## 10. Immediate next action
 
-D-002's immediate next action is to compile and test the self-authored vertical slice in Unreal Editor 5.8: open a blank level with `BlackEntryVerticalSliceGameMode`, verify controls and the phone/console route, and test save/relaunch. Record actual build/PIE results; do not claim the slice works from file creation alone.
+Two access gaps remain before the next real validation:
 
-D-001 remains pending for authoritative migration. The complete GitHub audit found extracted `BLACK-ENTRY` source, but not its original `.uproject`, `Content/`, maps, or production assets. The full original project or real `BlackEntryUE.rar` is still required for Stage 1; the GitHub LFS link alone cannot be fetched in this sandbox. Do not start a broad rewrite or claim the original game is migrated.
+1. **Authoritative source (D-001):** provide the complete original Unreal project, including `.uproject`, `Content/`, maps/assets, and available source/config, or upload the real `BlackEntryUE.rar` into the workspace. The 134-byte Git LFS pointer is not the archive.
+2. **Unreal 5.8 runtime:** provide an accessible UE 5.8 Editor/UBT environment or a connected Windows editor with a display/GPU. This sandbox has no Unreal toolchain, display server, or GPU.
+
+Once the original source arrives, perform Stage 1 backup, inventory, hashes, and dependency review before importing anything; do not overwrite existing files. For the separate D-002 slice, the first test in UE 5.8 is to compile `UnrealProject/BlackEntryUE.uproject`, run `Content/Python/BlackEntry/create_station_map.py` from the editor Python console after saving/closing dirty maps, confirm that `Content/Maps/BlackEntryStation.umap` is created and reopens with native greybox actors, then test WASD/mouse/Space/E, the telephone → main-office-console route, and save/relaunch. Record actual build/editor/PIE results. No build, PIE, screenshot, FPS, or packaging claim is made until those tests run.

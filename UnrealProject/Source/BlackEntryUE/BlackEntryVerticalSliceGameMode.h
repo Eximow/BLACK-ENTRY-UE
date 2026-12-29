@@ -1,5 +1,6 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 // Game mode for the self-authored, non-final vertical slice.
+// World geometry and gameplay actors are authored in the saved BlackEntryStation map.
 
 #pragma once
 

@@ -3,7 +3,7 @@
 **Updated:** 2026-12-29
 **Branch:** `arena/10733401-black-entry-ue`
 **Branch base:** `41d8dc37f0900712ba738a17f8c2af4d2cc70b3a`
-**Current stage:** **Stage 0 audit complete; self-authored vertical-slice source added but uncompiled; full original Unreal project with `Content/` still pending**
+**Current stage:** **Stage 0 audit complete; self-authored vertical-slice source and editor map generator added but not executed/compiled; full original Unreal project with `Content/` still pending**
 
 ## Goal
 
@@ -27,8 +27,8 @@ Core C++ systems should use Blueprint where appropriate, Enhanced Input, Behavio
 
 Root: `/home/user/BLACK-ENTRY-UE/`
 
-- `UnrealProject/BlackEntryUE.uproject`: UE 5.8 skeleton; Enhanced Input explicitly enabled; Modeling Tools editor mode enabled.
-- `UnrealProject/Config/DefaultEngine.ini`: selects the self-authored `BlackEntryVerticalSliceGameMode`; default map is still `/Engine/Maps/Templates/OpenWorld`; rendering baseline includes Lumen, Virtual Shadow Maps, ray tracing, Substrate, and DX12/SM6 settings.
+- `UnrealProject/BlackEntryUE.uproject`: UE 5.8 skeleton; Enhanced Input, Modeling Tools, Python Editor Script Plugin, and Editor Scripting Utilities are enabled for their appropriate targets.
+- `UnrealProject/Config/DefaultEngine.ini`: selects the self-authored `BlackEntryVerticalSliceGameMode`; both editor startup and game default maps target `/Game/Maps/BlackEntryStation`; rendering baseline includes Lumen, Virtual Shadow Maps, ray tracing, Substrate, and DX12/SM6 settings.
 - `UnrealProject/Config/DefaultInput.ini`: selects Enhanced Player Input and Enhanced Input Component.
 - `UnrealProject/Source/BlackEntryUE/BlackEntryCharacter.h/.cpp`: untracked, uncompiled third-person cube/sample character with spring arm.
 - `UnrealProject/Source/BlackEntryUE/BlackEntryPlayerController.h/.cpp`: untracked, uncompiled C++-created Enhanced Input sample.
@@ -36,10 +36,11 @@ Root: `/home/user/BLACK-ENTRY-UE/`
 - `UnrealProject/Source/BlackEntryUE/SampleScene/BlackEntryEnvironment.h/.cpp`: untracked, uncompiled procedural sky/light/fog/cloud/ground sample.
 - `UnrealProject/Source/BlackEntryUE/BlackEntryFirstPersonCharacter.h/.cpp`: new ordinary first-person camera, capsule movement, and interaction trace; uncompiled.
 - `UnrealProject/Source/BlackEntryUE/BlackEntryVerticalSliceController.h/.cpp`: new E interaction binding extending the existing Enhanced Input controller; uncompiled.
-- `UnrealProject/Source/BlackEntryUE/Station/BlackEntryStation.h/.cpp`: new runtime greybox police-station rooms and personal-office furnishings; not an authored map or production assets.
+- `UnrealProject/Source/BlackEntryUE/Station/BlackEntryStation.h/.cpp`: legacy runtime greybox police-station rooms and personal-office furnishings; retained for comparison, not the default saved-map path or production assets.
+- `UnrealProject/Content/Python/BlackEntry/create_station_map.py`: editor-only generator intended to save native greybox mesh/light actors, PlayerStart, interactive props, mission manager, and environment into `/Game/Maps/BlackEntryStation`; not executed in this sandbox.
 - `UnrealProject/Source/BlackEntryUE/BlackEntryInteractiveActor.h/.cpp`, `BlackEntryMissionManager.h/.cpp`, and `BlackEntrySaveGame.h/.cpp`: new primitive interaction, phone/console mission states, and basic versioned save/load; uncompiled and not final persistence.
-- `UnrealProject/Source/BlackEntryUE/BlackEntryVerticalSliceHUD.h/.cpp` and `BlackEntryVerticalSliceGameMode.h/.cpp`: new temporary canvas HUD and vertical-slice game mode; uncompiled.
-- `UnrealProject/README.md`: updated hand-off for the self-authored vertical slice, controls, boundaries, and unverified status.
+- `UnrealProject/Source/BlackEntryUE/BlackEntryVerticalSliceHUD.h/.cpp` and `BlackEntryVerticalSliceGameMode.h/.cpp`: new temporary canvas HUD and map-driven vertical-slice game mode; the game mode no longer spawns a replacement level and logs missing map actors; uncompiled.
+- `UnrealProject/README.md`: updated hand-off for the self-authored vertical slice, map-generation steps, controls, boundaries, and unverified status.
 - `BlackEntryUE.rar`: **134-byte Git LFS pointer**, not the 346,952,491-byte archive. Pointer SHA-256: `29d17eb74a0f1bbe942faa7874285e1fbbbca21ab90044becb73d5981b6f7de0`.
 - No accessible root `Content/`, `.uasset`, `.umap`, models, textures, sounds, save system, or complete original Unreal project was present in the workspace at the start of this audit.
 
@@ -129,6 +130,13 @@ The Windows path `C:\Users\Amir\.agents\skills` is not mounted in this Linux san
 16. Recorded user decision D-002: build missing vertical-slice code and temporary procedural blockout directly. D-001 remains authoritative for exact original migration; placeholders are not final production assets.
 17. Created a separate, uncompiled vertical slice: first-person character/controller, runtime station greybox, primitive interaction, phone/console mission states, basic save/load, temporary HUD, and vertical-slice game mode. Preserved the older sample classes and backed up files before config/documentation edits.
 18. Updated `DefaultEngine.ini` to select the vertical-slice game mode and rewrote `UnrealProject/README.md` with controls, boundaries, and verification status. Ran static C++/config checks and `git diff --check`; no Unreal build or runtime test was run.
+19. Attempted the requested test activity. Confirmed that UnrealEditor, UnrealEditor-Cmd, UnrealBuildTool, .NET/Mono, CMake, Ninja, and Clang are unavailable in the sandbox. Ran the static project test instead: 2053/2053 checks passed, including project JSON, required files, generated-header ordering, local includes, delimiter balance, config, Markdown links/whitespace, and `git diff --check`. Unreal compile/PIE/runtime testing remains blocked by the missing toolchain; no Windows executable was run.
+20. Diagnosed the missing-map report: the workspace has no `.umap` or `.uasset`, `DefaultEngine.ini` still selected the engine OpenWorld template, and the station was spawned only at runtime. A workspace-wide inventory confirmed that no authored map was available to open.
+21. Backed up the affected project/config/documentation/station/GameMode files, added the safeguarded editor-only `create_station_map.py` generator, enabled the editor Python plugins, and pointed editor/game startup to `/Game/Maps/BlackEntryStation`. The generator is designed to place native mesh/light/gameplay actors in the saved map when run in UE; the vertical-slice GameMode no longer hides a missing map by spawning a replacement station.
+22. Ran static project JSON parsing, Python syntax compilation, whitespace/diff checks, and source/config inspections after the map-fix edits. A mock-Unreal Python logic run then passed with 70 managed actors and 58 unique mesh actors, including the revised door/corridor layout and editor-camera framing call; an initial mock-only assertion used an incorrect label and was corrected before the successful rerun. No Unreal build, real map generation, editor reopen, or PIE test was possible because the Unreal toolchain is unavailable.
+23. The user requested actual Unreal execution and several screenshots. Rechecked PATH, common Unreal installation locations, running processes, display variables, screenshot utilities, and GPU devices. No UnrealEditor, UnrealEditor-Cmd, UnrealBuildTool, .NET/Mono, display server, or GPU device was available; no real `.umap` existed. Did not execute the Windows prototype or fabricate screenshots. An accessible Unreal Editor 5.8 environment or installation path is required for the requested run and screenshots.
+24. Re-read `AGENT.md`, `router`, all six requested Unreal skills, `level-design`, `game-loop`, `game-docs`, and the relevant graphics/assets/AI/audio/camera/performance/UI/dialogue/save guides. Rechecked the requested Windows skill path and workspace upload candidates: the Windows path is not mounted and no newly uploaded source/archive is visible. Re-inventoried the recovered source and key systems: 68 Unreal source files (32 `.cpp`, 33 `.h`, 3 `.cs`), 127 Prototype files, and 86 Prototype asset files (28,538,353 bytes). The recovered original has zero `.uproject`, `.uasset`, `.umap`, or `.ini` files. Reviewed the original Build.cs dependencies, first-person/Bodycam/interaction/AI code, Prototype mission/room/audio code, and foundation tests. No source import, code change, executable run, or destructive action occurred. Initial review report: `/tmp/blackentry-initial-review.txt`.
+25. Repaired documentation-only edit corruption in `AGENT.md` and `MIGRATION_PLAN.md`: removed truncated/duplicate EOF fragments, restored the complete C++ convention and final newline, and retained the intended audit updates after comparing with the pre-refresh backups. No gameplay source or assets changed.
 
 ## Created, modified, and deleted files
 
@@ -136,9 +144,12 @@ The Windows path `C:\Users\Amir\.agents\skills` is not mounted in this Linux san
 - Created: `MIGRATION_PLAN.md`.
 - Created: `docs/decisions.md` (D-001 source-path decision and D-002 self-authored vertical-slice scope).
 - Modified: `MIGRATION_PLAN.md` (recorded the selected source, pending input, LFS-link verification, full remote-repository audit, and vertical-slice status).
-- Modified: `UnrealProject/README.md` (vertical-slice hand-off, controls, boundaries, and unverified status).
-- Modified: `UnrealProject/Config/DefaultEngine.ini` (selects `BlackEntryVerticalSliceGameMode`; older sample files retained).
-- Created: new vertical-slice C++ files under `UnrealProject/Source/BlackEntryUE/`, including `Station/BlackEntryStation.h/.cpp`.
+- Modified: `UnrealProject/README.md` (vertical-slice hand-off, editor map-generation steps, controls, boundaries, and unverified status).
+- Modified: `UnrealProject/Config/DefaultEngine.ini` (selects `BlackEntryVerticalSliceGameMode` and `/Game/Maps/BlackEntryStation` for editor/game startup; older sample files retained).
+- Modified: `UnrealProject/BlackEntryUE.uproject` (editor-only Python scripting plugins enabled).
+- Modified: `BlackEntryVerticalSliceGameMode.h/.cpp` (saved-map actors are required; replacement runtime level spawning removed).
+- Created: `UnrealProject/Content/Python/BlackEntry/create_station_map.py` (safeguarded native-actor greybox map generator).
+- Created: new vertical-slice C++ files under `UnrealProject/Source/BlackEntryUE/`, including the legacy `Station/BlackEntryStation.h/.cpp` retained for comparison.
 - Deleted: none.
 - Existing sample/config changes from earlier work remain untracked or modified as shown by Git; they were not overwritten by this audit.
 
@@ -148,12 +159,13 @@ The Windows path `C:\Users\Amir\.agents\skills` is not mounted in this Linux san
 - `BlackEntryUE.rar` locally is only a LFS pointer. **Solution for the nested source reference:** retrieved the newer public repository snapshot and its non-LFS `BLACK-ENTRY.zip`; the original pointer was not altered.
 - The user-provided `BlackEntryUE.rar` link also resolves to that pointer. Git LFS batch found the real object, but its signed download host (`github-cloud.githubusercontent.com`) and the raw redirect host (`media.githubusercontent.com`) are not permitted in this sandbox. The official git-lfs binary download likewise redirected to an unpermitted host. **Result:** the actual 346,952,491-byte RAR cannot be fetched here; a direct workspace upload is required.
 - The user's Windows C drive is not mounted in this Linux sandbox. **Result:** `C:\BLACK-ENTRY` cannot be accessed directly for reading or writing; the source must be uploaded into the workspace or supplied through an accessible mount.
-- No Unreal Editor, UnrealBuildTool, .NET/Mono, CMake/Ninja, MSVC, GPU, PIE, or target-hardware test environment is available. **Result:** no Unreal compilation or runtime claim is made.
+- No Unreal Editor, UnrealBuildTool, .NET/Mono, CMake/Ninja, MSVC, GPU, PIE, or target-hardware test environment is available. **Result:** no Unreal compilation, map generation, or runtime claim is made.
+- The missing editor map was caused by absent authored `.umap`/`.uasset` files plus the OpenWorld default and runtime-only station spawning. **Result:** a generator and startup-map configuration were added, but the actual `.umap` must still be created and verified in Unreal Editor 5.8.
 - The recovered archive and the latest remote `BLACK-ENTRY` extraction lack the original Unreal project descriptor and authored Content. The two remote `.uproject` files are generic `BlackEntryUE` skeletons, not the complete original project. **Result:** importing/rebuilding the actual map and production assets requires the full original project or its missing `Content/`; the source-only snapshot remains reference material.
 
 ## Unfinished features
 
-The self-authored vertical slice is source-only and uncompiled: it includes a first-person camera, greybox rooms/furnishings, primitive interaction, two mission checkpoints, basic save/load, and a temporary HUD. The original map/Content import, complete authored police station, production assets/animation/audio, full dialogue/story route, professional UMG UI, NPC AI, crash-safe persistence, performance validation, and packaged Windows build remain unfinished. The older sample and the new slice have not been compiled or run.
+The self-authored vertical slice is source-only and uncompiled: it includes a first-person camera, an editor-only native-actor greybox map generator, primitive interaction, two mission checkpoints, basic save/load, and a temporary HUD. The generator has not been run, so no `.umap` is present yet. The original map/Content import, complete authored police station, production assets/animation/audio, full dialogue/story route, professional UMG UI, NPC AI, crash-safe persistence, performance validation, and packaged Windows build remain unfinished. The older sample and the new slice have not been compiled or run.
 
 ## Tests and results
 
@@ -167,12 +179,18 @@ The self-authored vertical slice is source-only and uncompiled: it includes a fi
 - Post-selection workspace recheck found no newly uploaded source; the LFS pointer and earlier reference files remain unchanged.
 - Full GitHub audit passed: all six commit trees, all available archive entries, one branch, zero tags/PRs/releases, and safe archive paths were checked. Latest `main` has 232 files; its 196-file `BLACK-ENTRY` extraction matches the earlier nested ZIP byte-for-byte; no original `Content/` or Unreal asset/map files were found.
 - Vertical-slice static checks passed: `.uproject` JSON, generated-header ordering, local include presence, delimiter balance, required class files, config selection, Markdown whitespace, and `git diff --check`. These checks do not prove C++ compilation or gameplay behavior.
-- **Not run:** Unreal/UBT compile, Blueprint compilation, DataValidation, automation tests, PIE, gameplay, FPS, visuals, animation, audio listening, save/load round-trip, or packaged-build smoke test.
+- Requested test activity: static test passed 2053/2053 checks and `git diff --check` passed; report saved at `/tmp/blackentry-static-test-report.txt`. Unreal build/PIE/runtime tests were blocked because UnrealEditor, UBT, and .NET are not installed.
+- Map-fix static checks: **51/51** targeted checks passed (`.uproject` JSON, Python syntax, startup-map configuration, required actor definitions, C++ delimiter/include checks, Markdown whitespace/links, and `git diff --check`); report saved at `/tmp/blackentry-map-fix-static-report.txt`.
+- A mock-Unreal Python logic test passed with 70 managed actors and 58 unique native greybox mesh actors, including the revised door/corridor layout and editor-camera framing call. This tested script control flow only; it did not execute Unreal Python, create a real `.umap`, compile C++, render, or run PIE.
+- Requested actual Unreal execution and screenshots: **blocked** because no Unreal Editor/UBT/.NET, display server, or GPU device is available in the sandbox. No screenshots were captured and no Windows prototype executable was run.
+- Initial review refresh: read the requested and related guides again; inventoried 68 recovered Unreal source files, 127 Prototype files, and 86 Prototype asset files (28,538,353 bytes); confirmed zero recovered `.uproject`/`.uasset`/`.umap`/`.ini` files. Reviewed source dependencies and representative player/AI/mission/audio/test files only as source audit. Report: `/tmp/blackentry-initial-review.txt`. This is not an import or runtime validation.
+- Documentation repair verification: compared both documents with their pre-refresh backups, removed duplicate/truncated EOF text, and passed 18/18 documentation-integrity checks including local Markdown links. Refreshed the targeted static suite to 51/51 and reran `git diff --check`; these are static checks only.
+- **Not run:** Unreal/UBT compile, Blueprint compilation, DataValidation, automation tests, editor map generation/reopen, PIE, gameplay, FPS, visuals, animation, audio listening, save/load round-trip, or packaged-build smoke test.
 
 ## Current stage and exact next step
 
-**Current stage:** Stage 0 audit is complete and D-002's self-authored vertical-slice source has been added, but it is uncompiled and unplayed. D-001 remains authoritative for exact original migration; the full original project with `Content/` is still pending, and no original source import has occurred.
+**Current stage:** Stage 0 audit is complete and D-002's self-authored vertical-slice source plus an editor-only native-actor map generator have been added, but neither has been compiled/executed in Unreal. D-001 remains authoritative for exact original migration; the full original project with `Content/` is still pending, and no original source import has occurred.
 
-**Exact next step:** in an Unreal Editor 5.8 environment, compile `UnrealProject/BlackEntryUE.uproject`, open a blank level with `BlackEntryVerticalSliceGameMode`, and test WASD/mouse/Space/E, the telephone → main-office-console route, and save/relaunch. Record actual build/PIE results before calling the slice working. The complete original project (`.uproject`, `Content/`, maps/assets, and available source/config) or the real RAR is still required later for Stage 1 authoritative import; the GitHub LFS link alone is not sufficient in this sandbox.
+**Exact next step:** obtain (1) the complete original Unreal project (`.uproject`, `Content/`, maps/assets, and available source/config) or the real `BlackEntryUE.rar` for D-001 Stage 1, and (2) an accessible Unreal Editor 5.8/UBT environment with display/GPU for real validation. Once the source arrives, back up and inventory it before import. For the already added D-002 slice, compile `UnrealProject/BlackEntryUE.uproject` in UE 5.8, run `Content/Python/BlackEntry/create_station_map.py` after saving/closing dirty maps, confirm/reopen `Content/Maps/BlackEntryStation.umap`, then test controls, the telephone → main-office-console route, and save/relaunch. Record actual results; do not claim the slice or map works from file creation alone.
 
 The mentioned `C:\BLACK-ENTRY` folder is not mounted here. For real compile/PIE/visual/FPS testing, an Unreal Editor 5.8 installation or connected Windows editor environment is required; this Linux sandbox has no Unreal toolchain or GPU.

@@ -3,14 +3,12 @@
 #include "BlackEntryVerticalSliceGameMode.h"
 
 #include "BlackEntryFirstPersonCharacter.h"
+#include "BlackEntryInteractiveActor.h"
 #include "BlackEntryMissionManager.h"
 #include "BlackEntryVerticalSliceController.h"
 #include "BlackEntryVerticalSliceHUD.h"
 #include "Engine/World.h"
-#include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
-#include "SampleScene/BlackEntryEnvironment.h"
-#include "Station/BlackEntryStation.h"
 
 ABlackEntryVerticalSliceGameMode::ABlackEntryVerticalSliceGameMode()
 {
@@ -28,39 +26,20 @@ void ABlackEntryVerticalSliceGameMode::BeginPlay()
 		return;
 	}
 
-	TArray<AActor*> Existing;
-	UGameplayStatics::GetAllActorsOfClass(World, ABlackEntryMissionManager::StaticClass(), Existing);
-	if (Existing.Num() == 0)
+	// The saved map owns the greybox geometry, interactive props, mission
+	// manager, and environment. Do not spawn a replacement level here: doing so
+	// would hide a missing .umap and create duplicate actors when the map exists.
+	TArray<AActor*> Managers;
+	UGameplayStatics::GetAllActorsOfClass(World, ABlackEntryMissionManager::StaticClass(), Managers);
+	if (Managers.Num() == 0)
 	{
-		World->SpawnActor<ABlackEntryMissionManager>(FVector::ZeroVector, FRotator::ZeroRotator);
+		UE_LOG(LogTemp, Error, TEXT("BLACK ENTRY map must contain BlackEntryMissionManager."));
 	}
 
-	Existing.Reset();
-	UGameplayStatics::GetAllActorsOfClass(World, ABlackEntryStation::StaticClass(), Existing);
-	ABlackEntryStation* Station = nullptr;
-	if (Existing.Num() > 0)
+	TArray<AActor*> Interactables;
+	UGameplayStatics::GetAllActorsOfClass(World, ABlackEntryInteractiveActor::StaticClass(), Interactables);
+	if (Interactables.Num() == 0)
 	{
-		Station = Cast<ABlackEntryStation>(Existing[0]);
-	}
-	else
-	{
-		Station = World->SpawnActor<ABlackEntryStation>(FVector::ZeroVector, FRotator::ZeroRotator);
-	}
-
-	Existing.Reset();
-	UGameplayStatics::GetAllActorsOfClass(World, ABlackEntryEnvironment::StaticClass(), Existing);
-	if (Existing.Num() == 0)
-	{
-		// Keep the sample ground below the station's greybox floor.
-		World->SpawnActor<ABlackEntryEnvironment>(FVector(0.f, 0.f, -200.f), FRotator::ZeroRotator);
-	}
-
-	if (Station)
-	{
-		if (APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0))
-		{
-			PlayerPawn->SetActorLocation(Station->PlayerSpawnLocation);
-			PlayerPawn->SetActorRotation(FRotator::ZeroRotator);
-		}
+		UE_LOG(LogTemp, Error, TEXT("BLACK ENTRY map must contain the telephone and console interactive actors."));
 	}
 }
