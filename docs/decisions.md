@@ -1,0 +1,4 @@
+| ID | Date | Decision | Alternatives considered | Why | Affects |
+|---|---|---|---|---|---|
+| D-001 | 2026-12-29 | Use the full original Unreal project as the authoritative migration source | Reconstruct from the recovered `BLACK-ENTRY.zip` Prototype and Unreal C++ | User selected `full_unreal` to preserve the original story, map, and assets; the source files are still pending | Stage 1 source import, backup, and dependency review |
+| D-002 | 2026-12-29 | Author the missing vertical-slice code and temporary procedural blockout directly | Wait for all source/assets before writing any implementation | User instructed the agent to build missing items itself; D-001 remains authoritative for exact original migration, and no fake final asset or runtime claim is allowed | Self-authored vertical slice only; original `Content/` and production assets remain pending |
